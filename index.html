@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Solitario de Fichas</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Solitario" />
+  <meta name="theme-color" content="#0c6f67" id="themeColorMeta" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link href="https://api.fontshare.com/v2/css?f[]=chillax@500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <style>
+    :root,[data-theme="light"] {
+      --text-xs: clamp(.75rem,.7rem + .25vw,.875rem);
+      --text-sm: clamp(.875rem,.8rem + .35vw,1rem);
+      --text-base: clamp(1rem,.95rem + .25vw,1.125rem);
+      --text-lg: clamp(1.125rem,1rem + .75vw,1.5rem);
+      --text-xl: clamp(1.5rem,1.2rem + 1.25vw,2rem);
+      --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem; --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem;
+      --radius-sm:.5rem; --radius-md:.875rem; --radius-lg:1.25rem; --radius-full:9999px;
+      --color-bg:#f7f6f2; --color-surface:#fffdfa; --color-surface-2:#f1ede7; --color-border:#d8d2c9;
+      --color-text:#231f19; --color-text-muted:#6f6a63; --color-text-inverse:#f9f8f4;
+      --color-primary:#0c6f67; --color-primary-hover:#0a5953; --color-accent:#d19900;
+      --color-hole:#dad3ca; --color-peg:#165d58; --color-peg-selected:#d19900; --color-win:#437a22; --color-danger:#964219;
+      --shadow-md:0 12px 32px rgba(40,37,29,.12); --shadow-sm:0 4px 12px rgba(40,37,29,.08);
+      --font-display:'Chillax', sans-serif; --font-body:'Satoshi', sans-serif;
+    }
+    [data-theme="dark"] {
+      --color-bg:#171614; --color-surface:#1f1d19; --color-surface-2:#2a2722; --color-border:#3a352f;
+      --color-text:#ece7de; --color-text-muted:#a69e93; --color-text-inverse:#1d1a15;
+      --color-primary:#5bb2aa; --color-primary-hover:#77c8c0; --color-accent:#f0c15d;
+      --color-hole:#3a362f; --color-peg:#78c6bf; --color-peg-selected:#f0c15d; --color-win:#92c46a; --color-danger:#d19267;
+      --shadow-md:0 12px 32px rgba(0,0,0,.35); --shadow-sm:0 4px 12px rgba(0,0,0,.24);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html{-webkit-text-size-adjust:none;text-size-adjust:none}
+    body{margin:0;min-height:100dvh;font-family:var(--font-body);font-size:var(--text-base);background:var(--color-bg);color:var(--color-text)}
+    button{font:inherit;border:0;background:none;color:inherit}
+    .app{max-width:430px;min-height:100dvh;margin:0 auto;padding:env(safe-area-inset-top) var(--space-4) env(safe-area-inset-bottom);display:flex;flex-direction:column;gap:var(--space-4);background:linear-gradient(180deg,var(--color-bg),var(--color-surface-2))}
+    .topbar,.panel,.board-wrap,.controls{background:color-mix(in oklab,var(--color-surface) 88%, transparent);border:1px solid color-mix(in oklab,var(--color-text) 12%, transparent);box-shadow:var(--shadow-sm);backdrop-filter:blur(12px)}
+    .topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:var(--space-4);border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+    .brand{display:flex;align-items:center;gap:var(--space-3)}
+    .logo{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--color-primary),var(--color-accent));display:grid;place-items:center;color:#fff;box-shadow:var(--shadow-sm)}
+    .logo svg{width:24px;height:24px}
+    .title{font-family:var(--font-display);font-size:var(--text-xl);line-height:1}
+    .subtitle{font-size:var(--text-xs);color:var(--color-text-muted)}
+    .theme-btn,.icon-btn,.pill,.action,.cell{min-height:44px;min-width:44px}
+    .theme-btn,.icon-btn{border-radius:var(--radius-full);display:grid;place-items:center;background:var(--color-surface-2);border:1px solid var(--color-border)}
+    .panel{padding:var(--space-4);border-radius:var(--radius-lg)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-3)}
+    .stat{padding:var(--space-3);border-radius:var(--radius-md);background:var(--color-surface-2);text-align:center}
+    .stat strong{display:block;font-size:var(--text-lg);font-variant-numeric:tabular-nums}
+    .stat span{font-size:var(--text-xs);color:var(--color-text-muted)}
+    .hint{font-size:var(--text-sm);color:var(--color-text-muted);margin-top:var(--space-3)}
+    .board-wrap{padding:var(--space-4);border-radius:28px}
+    .board{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;touch-action:manipulation;user-select:none}
+    .cell{aspect-ratio:1/1;border-radius:18px;display:grid;place-items:center;position:relative;background:transparent}
+    .cell.invalid{visibility:hidden}
+    .cell.valid{background:color-mix(in oklab,var(--color-hole) 75%, transparent);border:1px solid color-mix(in oklab,var(--color-text) 10%, transparent)}
+    .cell.selected{outline:3px solid color-mix(in oklab,var(--color-accent) 55%, transparent);outline-offset:2px}
+    .peg{width:76%;height:76%;border-radius:50%;background:radial-gradient(circle at 30% 28%,#fff9 0 18%,transparent 19%),linear-gradient(145deg,var(--color-peg-selected),var(--color-accent));box-shadow:inset 0 -6px 10px rgba(0,0,0,.18),0 8px 12px rgba(0,0,0,.12)}
+    .cell.has-peg:not(.selected) .peg{background:radial-gradient(circle at 30% 28%,#fff8 0 18%,transparent 19%),linear-gradient(145deg,var(--color-peg),color-mix(in oklab,var(--color-peg) 75%, #000 25%))}
+    .controls{padding:var(--space-4);border-radius:var(--radius-lg);display:grid;gap:var(--space-3)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
+    .action,.pill{border-radius:var(--radius-full);padding:0 var(--space-4);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .action.primary{background:var(--color-primary);color:var(--color-text-inverse)}
+    .action.secondary{background:var(--color-surface-2);border:1px solid var(--color-border)}
+    .message{padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--color-surface-2);font-size:var(--text-sm)}
+    .message.win{background:color-mix(in oklab,var(--color-win) 18%, var(--color-surface));color:var(--color-text)}
+    .footer-note{font-size:var(--text-xs);color:var(--color-text-muted);text-align:center;padding-bottom:var(--space-4)}
+    @media (max-width:390px){ .board{gap:6px} .board-wrap{padding:12px} .cell{border-radius:14px} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar" aria-label="Cabecera del juego">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Logo del solitario">
+            <path d="M12 4v16M4 12h16"/>
+            <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title">Solitario</div>
+          <div class="subtitle">Tablero clásico de 33 fichas</div>
+        </div>
+      </div>
+      <button class="theme-btn" data-theme-toggle aria-label="Cambiar tema">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </header>
+
+    <section class="panel" aria-label="Estado de la partida">
+      <div class="stats">
+        <div class="stat"><strong id="pegsLeft">32</strong><span>Fichas</span></div>
+        <div class="stat"><strong id="moves">0</strong><span>Movidas</span></div>
+        <div class="stat"><strong id="best">1</strong><span>Meta final</span></div>
+      </div>
+      <p class="hint">Toca una ficha y luego el destino. Saltas sobre una ficha vecina para eliminarla.</p>
+    </section>
+
+    <section class="board-wrap" aria-label="Tablero del juego">
+      <div id="board" class="board"></div>
+    </section>
+
+    <section class="controls" aria-label="Controles de juego">
+      <div id="message" class="message">Objetivo: dejar una sola ficha, idealmente en el centro.</div>
+      <div class="row">
+        <button id="undoBtn" class="action secondary">Deshacer</button>
+        <button id="restartBtn" class="action primary">Reiniciar</button>
+      </div>
+    </section>
+
+    <p class="footer-note">Instalable como app · Funciona sin conexión</p>
+  </main>
+
+  <script>
+    const validCells = new Set([
+      '0,2','0,3','0,4','1,2','1,3','1,4',
+      '2,0','2,1','2,2','2,3','2,4','2,5','2,6',
+      '3,0','3,1','3,2','3,3','3,4','3,5','3,6',
+      '4,0','4,1','4,2','4,3','4,4','4,5','4,6',
+      '5,2','5,3','5,4','6,2','6,3','6,4'
+    ]);
+
+    const boardEl = document.getElementById('board');
+    const pegsLeftEl = document.getElementById('pegsLeft');
+    const movesEl = document.getElementById('moves');
+    const messageEl = document.getElementById('message');
+    const undoBtn = document.getElementById('undoBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const themeBtn = document.querySelector('[data-theme-toggle]');
+    const themeColorMeta = document.getElementById('themeColorMeta');
+    const root = document.documentElement;
+
+    let board = [];
+    let selected = null;
+    let history = [];
+    let moves = 0;
+
+    function createInitialBoard() {
+      const grid = Array.from({ length: 7 }, (_, r) =>
+        Array.from({ length: 7 }, (_, c) => validCells.has(`${r},${c}`) ? 1 : null)
+      );
+      grid[3][3] = 0;
+      return grid;
+    }
+
+    function resetGame() {
+      board = createInitialBoard();
+      selected = null;
+      history = [];
+      moves = 0;
+      setMessage('Objetivo: dejar una sola ficha, idealmente en el centro.');
+      render();
+    }
+
+    function setMessage(text, win = false) {
+      messageEl.textContent = text;
+      messageEl.classList.toggle('win', win);
+    }
+
+    function countPegs() {
+      return board.flat().filter(v => v === 1).length;
+    }
+
+    function isValidMove(fromR, fromC, toR, toC) {
+      if (!validCells.has(`${toR},${toC}`) || board[toR]?.[toC] !== 0 || board[fromR]?.[fromC] !== 1) return false;
+      const dr = toR - fromR;
+      const dc = toC - fromC;
+      const straightTwo = (Math.abs(dr) === 2 && dc === 0) || (Math.abs(dc) === 2 && dr === 0);
+      if (!straightTwo) return false;
+      const midR = fromR + dr / 2;
+      const midC = fromC + dc / 2;
+      return board[midR]?.[midC] === 1;
+    }
+
+    function hasAnyMove() {
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          if (board[r][c] !== 1) continue;
+          const targets = [[r-2,c],[r+2,c],[r,c-2],[r,c+2]];
+          if (targets.some(([tr,tc]) => isValidMove(r,c,tr,tc))) return true;
+        }
+      }
+      return false;
+    }
+
+    function performMove(fromR, fromC, toR, toC) {
+      const midR = (fromR + toR) / 2;
+      const midC = (fromC + toC) / 2;
+      history.push(JSON.stringify(board));
+      board[fromR][fromC] = 0;
+      board[midR][midC] = 0;
+      board[toR][toC] = 1;
+      moves += 1;
+      selected = null;
+      const pegs = countPegs();
+      if (pegs === 1) {
+        const centerWin = board[3][3] === 1;
+        setMessage(centerWin ? '¡Ganaste! Terminaste con una ficha en el centro.' : '¡Excelente! Quedó una sola ficha.', true);
+      } else if (!hasAnyMove()) {
+        setMessage(`No quedan jugadas. Terminaste con ${pegs} fichas.`);
+      } else {
+        setMessage('Buen movimiento. Sigue eliminando fichas.');
+      }
+      render();
+    }
+
+    function handleCellTap(r, c) {
+      const value = board[r][c];
+      if (value === 1) {
+        selected = selected && selected.r === r && selected.c === c ? null : { r, c };
+        setMessage(selected ? 'Ficha seleccionada. Ahora toca una casilla vacía a dos espacios.' : 'Selección cancelada.');
+        render();
+        return;
+      }
+      if (value === 0 && selected) {
+        if (isValidMove(selected.r, selected.c, r, c)) {
+          performMove(selected.r, selected.c, r, c);
+        } else {
+          setMessage('Movimiento inválido. Debes saltar en línea recta sobre una sola ficha.');
+        }
+      }
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          const cell = document.createElement('button');
+          cell.className = 'cell';
+          const key = `${r},${c}`;
+          if (!validCells.has(key)) {
+            cell.classList.add('invalid');
+            cell.disabled = true;
+          } else {
+            cell.classList.add('valid');
+            const isSelected = selected && selected.r === r && selected.c === c;
+            if (isSelected) cell.classList.add('selected');
+            const value = board[r][c];
+            cell.setAttribute('aria-label', value === 1 ? `Ficha en fila ${r+1}, columna ${c+1}` : `Casilla vacía en fila ${r+1}, columna ${c+1}`);
+            if (value === 1) {
+              cell.classList.add('has-peg');
+              const peg = document.createElement('span');
+              peg.className = 'peg';
+              peg.setAttribute('aria-hidden', 'true');
+              cell.appendChild(peg);
+            }
+            cell.addEventListener('click', () => handleCellTap(r, c));
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+      pegsLeftEl.textContent = countPegs();
+      movesEl.textContent = moves;
+      undoBtn.disabled = history.length === 0;
+      undoBtn.style.opacity = history.length === 0 ? '.5' : '1';
+    }
+
+    undoBtn.addEventListener('click', () => {
+      if (!history.length) return;
+      board = JSON.parse(history.pop());
+      moves = Math.max(0, moves - 1);
+      selected = null;
+      setMessage('Se deshizo la última jugada.');
+      render();
+    });
+
+    restartBtn.addEventListener('click', resetGame);
+
+    // Theme toggle — also updates theme-color meta for browser chrome
+    (function () {
+      const DARK_COLOR = '#171614';
+      const LIGHT_COLOR = '#0c6f67';
+      let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.setAttribute('data-theme', theme);
+      themeColorMeta.content = theme === 'dark' ? DARK_COLOR : LIGHT_COLOR;
+
+      const updateIcon = () => {
+        themeBtn.innerHTML = theme === 'dark'
+          ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>'
+          : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+      };
+      updateIcon();
+      themeBtn.addEventListener('click', () => {
+        theme = theme === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', theme);
+        themeColorMeta.content = theme === 'dark' ? DARK_COLOR : LIGHT_COLOR;
+        updateIcon();
+      });
+    })();
+
+    // Service Worker registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.warn('SW registration failed:', err);
+        });
+      });
+    }
+
+    resetGame();
+  </script>
+</body>
+</html>
